@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcard & Quiz — Reti & Trasmissione</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #0e0f14;
+  --surface: #16181f;
+  --card: #1c1f2a;
+  --border: #2a2d3a;
+  --accent: #6c8fff;
+  --accent2: #ff6b8a;
+  --accent3: #50e3a4;
+  --accent4: #ffc53d;
+  --text: #e8eaf0;
+  --muted: #7a7f99;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+}
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.tab-btn {
+  flex: 1;
+  padding: 1rem;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all .2s;
+}
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── HEADER ── */
+.page-header {
+  text-align: center;
+  padding: 2.5rem 1rem 1.5rem;
+}
+.page-header .label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.page-header h2 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  color: #fff;
+}
+
+/* ══════════════════════════════════════
+   FLASHCARDS
+══════════════════════════════════════ */
+#flashcards-panel { padding-bottom: 4rem; }
+
+.fc-progress-bar {
+  height: 3px;
+  background: var(--border);
+  margin: 0 auto;
+  max-width: 500px;
+}
+.fc-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width .4s ease;
+}
+
+.fc-counter {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 0.5rem;
+}
+
+.fc-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem 1rem;
+}
+
+.fc-card-wrapper {
+  width: 100%;
+  max-width: 520px;
+  perspective: 1200px;
+}
+
+.fc-card {
+  width: 100%;
+  min-height: 220px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.4,0,.2,1);
+  cursor: pointer;
+}
+.fc-card.flipped { transform: rotateY(180deg); }
+
+.fc-face {
+  position: absolute;
+  width: 100%;
+  min-height: 220px;
+  border-radius: 16px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.fc-front {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 32px rgba(0,0,0,.4);
+}
+.fc-front::before {
+  content: '?';
+  position: absolute;
+  top: 1rem; right: 1.2rem;
+  font-family: 'Syne', sans-serif;
+  font-size: 1.4rem;
+  color: var(--accent);
+  opacity: .3;
+}
+.fc-back {
+  background: linear-gradient(135deg, #1a2240, #1c2535);
+  border: 1px solid rgba(108,143,255,.3);
+  transform: rotateY(180deg);
+  box-shadow: 0 4px 32px rgba(108,143,255,.15);
+}
+
+.fc-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: rgba(108,143,255,.1);
+  border: 1px solid rgba(108,143,255,.2);
+  border-radius: 4px;
+  padding: 3px 8px;
+  margin-bottom: 1rem;
+}
+.fc-back .fc-tag { color: var(--accent3); background: rgba(80,227,164,.1); border-color: rgba(80,227,164,.2); }
+
+.fc-question {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #fff;
+  line-height: 1.4;
+}
+.fc-answer {
+  font-size: 0.95rem;
+  color: #c0d4ff;
+  line-height: 1.6;
+}
+.fc-hint {
+  margin-top: 1rem;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.fc-controls {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.fc-btn {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all .15s;
+}
+.fc-btn:hover { border-color: var(--accent); color: var(--accent); }
+.fc-btn:disabled { opacity: .3; cursor: not-allowed; }
+.fc-btn.primary { background: var(--accent); border-color: var(--accent); color: #0a0c14; }
+.fc-btn.primary:hover { background: #8aacff; border-color: #8aacff; }
+
+.fc-all-done {
+  text-align: center;
+  padding: 3rem 1rem;
+  display: none;
+}
+.fc-all-done h3 { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; color:#fff; }
+.fc-all-done p { color: var(--muted); margin-top:.5rem; }
+
+/* ══════════════════════════════════════
+   QUIZ
+══════════════════════════════════════ */
+#quiz-panel { padding-bottom: 4rem; }
+
+.quiz-wrapper { max-width: 640px; margin: 0 auto; padding: 0 1rem 2rem; }
+
+.quiz-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+.quiz-progress {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+.quiz-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent3));
+  transition: width .4s ease;
+  border-radius: 2px;
+}
+
+.quiz-q-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.8rem;
+  margin-bottom: 1.2rem;
+}
+.quiz-q-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 0.8rem;
+}
+.quiz-q-text {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #fff;
+  line-height: 1.45;
+}
+
+.quiz-options { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.quiz-opt {
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: rgba(108,143,255,.07); }
+.quiz-opt .opt-letter {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  width: 20px;
+  flex-shrink: 0;
+}
+.quiz-opt.correct { border-color: var(--accent3); background: rgba(80,227,164,.1); color: #b0ffda; }
+.quiz-opt.correct .opt-letter { color: var(--accent3); }
+.quiz-opt.wrong { border-color: var(--accent2); background: rgba(255,107,138,.1); color: #ffc0cb; }
+.quiz-opt.wrong .opt-letter { color: var(--accent2); }
+.quiz-opt:disabled { cursor: default; }
+
+.quiz-feedback {
+  display: none;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.quiz-feedback.correct { background: rgba(80,227,164,.08); border: 1px solid rgba(80,227,164,.2); color: #a0e4c0; }
+.quiz-feedback.wrong { background: rgba(255,107,138,.08); border: 1px solid rgba(255,107,138,.2); color: #e4a0b0; }
+
+.quiz-next-btn {
+  display: none;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.9rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: #0a0c14;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background .15s;
+}
+.quiz-next-btn:hover { background: #8aacff; }
+
+/* Results */
+.quiz-results {
+  display: none;
+  text-align: center;
+  padding: 2rem 1rem;
+}
+.quiz-score-ring {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  border: 6px solid var(--border);
+  display: flex; flex-direction:column;
+  justify-content: center; align-items: center;
+  margin: 0 auto 1.5rem;
+  position: relative;
+}
+.quiz-score-ring .score-num {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 2rem;
+  color: #fff;
+}
+.quiz-score-ring .score-tot {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.quiz-results h3 { font-family:'Syne',sans-serif; font-weight:800; font-size:1.6rem; color:#fff; }
+.quiz-results p { color: var(--muted); margin-top:.5rem; margin-bottom:1.5rem; }
+.quiz-restart-btn {
+  padding: 0.85rem 2rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  color: #0a0c14;
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background .15s;
+}
+.quiz-restart-btn:hover { background: #8aacff; }
+
+.review-list { margin-top: 2rem; text-align: left; }
+.review-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 0.8rem;
+  font-size: 13px;
+}
+.review-item.r-correct { border-left: 3px solid var(--accent3); }
+.review-item.r-wrong { border-left: 3px solid var(--accent2); }
+.review-q { font-weight: 600; color: var(--text); margin-bottom: .3rem; }
+.review-a { color: var(--muted); font-size: 12px; }
+.review-a span { color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('flashcards')">🃏 Flashcard</button>
+  <button class="tab-btn" onclick="showTab('quiz')">🧠 Quiz</button>
+</div>
+
+<!-- ════════════════ FLASHCARDS ════════════════ -->
+<div class="tab-panel active" id="flashcards-panel">
+  <div class="page-header">
+    <div class="label">Clicca la carta per girarla</div>
+    <h2>Flashcard</h2>
+  </div>
+
+  <div style="max-width:520px;margin:0 auto;padding:0 1rem;">
+    <div class="fc-progress-bar"><div class="fc-progress-fill" id="fc-fill"></div></div>
+    <div class="fc-counter" id="fc-counter"></div>
+  </div>
+
+  <div class="fc-area" id="fc-area">
+    <div class="fc-card-wrapper">
+      <div class="fc-card" id="fc-card" onclick="flipCard()">
+        <div class="fc-face fc-front">
+          <div class="fc-tag">DOMANDA</div>
+          <div class="fc-question" id="fc-question"></div>
+          <div class="fc-hint">tocca per vedere la risposta</div>
+        </div>
+        <div class="fc-face fc-back">
+          <div class="fc-tag">RISPOSTA</div>
+          <div class="fc-answer" id="fc-answer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fc-all-done" id="fc-done">
+    <h3>🎉 Hai finito tutte le card!</h3>
+    <p>Hai visto tutte le flashcard. Ricominci?</p>
+    <br>
+    <button class="fc-btn primary" onclick="restartFlashcards()" style="max-width:220px;margin:0 auto">Ricomincia</button>
+  </div>
+
+  <div class="fc-controls" id="fc-controls">
+    <button class="fc-btn" id="fc-prev" onclick="prevCard()">← Indietro</button>
+    <button class="fc-btn primary" id="fc-next" onclick="nextCard()">Avanti →</button>
+  </div>
+</div>
+
+<!-- ════════════════ QUIZ ════════════════ -->
+<div class="tab-panel" id="quiz-panel">
+  <div class="page-header">
+    <div class="label">10–20 domande casuali ogni volta</div>
+    <h2>Quiz</h2>
+  </div>
+
+  <div class="quiz-wrapper">
+    <div id="quiz-active">
+      <div class="quiz-meta">
+        <span id="q-counter">Domanda 1 di ?</span>
+        <span id="q-score">Punteggio: 0</span>
+      </div>
+      <div class="quiz-progress"><div class="quiz-progress-fill" id="q-prog-fill"></div></div>
+
+      <div class="quiz-q-card">
+        <div class="quiz-q-num" id="q-num"></div>
+        <div class="quiz-q-text" id="q-text"></div>
+      </div>
+
+      <div class="quiz-options" id="q-options"></div>
+      <div class="quiz-feedback" id="q-feedback"></div>
+      <button class="quiz-next-btn" id="q-next-btn" onclick="nextQuestion()">Prossima domanda →</button>
+    </div>
+
+    <div class="quiz-results" id="quiz-results">
+      <div class="quiz-score-ring" id="score-ring">
+        <div class="score-num" id="score-num"></div>
+        <div class="score-tot" id="score-tot"></div>
+      </div>
+      <h3 id="result-title"></h3>
+      <p id="result-msg"></p>
+      <button class="quiz-restart-btn" onclick="startQuiz()">🔄 Nuovo quiz</button>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════════════════
+
+const flashcards = [
+  { q:"Cos'è un bit?", a:"L'unità minima di informazione: rappresenta una scelta tra due alternative (0 oppure 1)." },
+  { q:"Quanti bit compongono un byte?", a:"8 bit = 1 byte." },
+  { q:"Con n bit quante combinazioni si rappresentano?", a:"2ⁿ combinazioni." },
+  { q:"Qual è la differenza tra KB e KiB?", a:"1 KB = 1.000 byte (decimale). 1 KiB = 1.024 byte (binario)." },
+  { q:"Perché un disco da 500 GB appare come ~465 GiB in Windows?", a:"I produttori usano i multipli decimali (10⁹), i sistemi operativi quelli binari (2³⁰). 500 GB ÷ 1.073... ≈ 465 GiB." },
+  { q:"Formula dell'informazione di Shannon?", a:"I = −log₂(p), dove p è la probabilità dell'evento." },
+  { q:"Cosa afferma Shannon sull'informazione?", a:"Quanta informazione serve per trasmettere un evento dipende da quanto è sorprendente (inaspettato): più è raro, più informazione porta." },
+  { q:"Quanti bit porta il lancio di una moneta equa (testa)?", a:"p = 0.5 → I = −log₂(0.5) = 1 bit." },
+  { q:"Quanti bit porta l'estrazione dell'asso di picche da un mazzo di 52?", a:"p = 1/52 → I = log₂(52) ≈ 5.7 bit (si usano ~6 bit)." },
+  { q:"Quanti bit porta l'evento 'domani sorge il sole'?", a:"p ≈ 1 → I = 0 bit. Evento certo: non trasmette alcuna informazione nuova." },
+  { q:"Cos'è una sorgente di informazione?", a:"Qualsiasi cosa produca messaggi o simboli in modo non completamente prevedibile (moneta, dado, sensore, testo...)." },
+  { q:"Cos'è l'entropia di Shannon?", a:"Una misura di quanto è imprevedibile una sorgente. Alta entropia = risultati molto imprevedibili; bassa = risultati prevedibili." },
+  { q:"Quando l'entropia è massima?", a:"Quando tutti i risultati sono equiprobabili." },
+  { q:"Calcola H per moneta truccata (60% testa, 40% croce).", a:"H = −(0.6·log₂0.6) − (0.4·log₂0.4) ≈ 0.971 bit/lancio (moneta equa = 1 bit/lancio)." },
+  { q:"Cos'è il canale di trasmissione?", a:"Il mezzo fisico su cui viaggiano i dati tra due dispositivi (cavo Ethernet, fibra, WiFi, 4G). Non è mai ideale: ha limiti fisici e può perdere dati." },
+  { q:"Come vengono trasmessi i dati su un canale?", a:"Divisi in pacchetti, trasmessi separatamente e riassemblati a destinazione. I bit viaggiano in serie (uno alla volta)." },
+  { q:"Cos'è la bandwidth (larghezza di banda)?", a:"La massima quantità di dati al secondo che un canale può trasportare. Si misura in bps (bit per secondo)." },
+  { q:"Qual è la bandwidth di Ethernet Gigabit?", a:"1 Gbps." },
+  { q:"Qual è la bandwidth del 4G LTE?", a:"50–150 Mbps." },
+  { q:"Qual è la bandwidth della fibra FTTH?", a:"1–10 Gbps." },
+  { q:"Cos'è il bit-rate?", a:"La quantità di informazione trasferita per unità di tempo in una trasmissione specifica. È sempre ≤ bandwidth del canale." },
+  { q:"Qual è il bit-rate di YouTube 1080p? E 4K?", a:"1080p ≈ 8 Mbps. 4K ≈ 35–45 Mbps. Netflix 4K HDR ≈ 15 Mbps (compressione più efficiente)." },
+  { q:"Cos'è il throughput?", a:"Il bit-rate effettivamente ottenuto su un canale, misurato al netto di tutte le inefficienze. Sempre ≤ bandwidth. È ciò che misura uno speedtest." },
+  { q:"Perché il throughput è minore della bandwidth?", a:"Per overhead dei protocolli, errori e ritrasmissioni, contesa del canale (WiFi condiviso) ed elaborazione dei router lungo il percorso." },
+  { q:"Perché un video va in buffering?", a:"Il bit-rate richiesto dal video supera il throughput disponibile. Si può aspettare (buffering) o scendere di qualità (es. da 1080p a 720p)." },
+  { q:"Calcola il tempo minimo per scaricare 40 GB con 1 Gbps.", a:"40 GB × 8 = 320 Gb. 320 Gb ÷ 1 Gbps = 320 s ≈ 5 min 20 sec." },
+  { q:"Cos'è la latenza?", a:"Il tempo che un bit impiega a raggiungere la destinazione. Si misura in millisecondi, si misura con il comando ping." },
+  { q:"Latenza e bandwidth sono legate?", a:"No, sono grandezze indipendenti. Un canale può avere alta bandwidth ma alta latenza (es. HD consegnato a mano)." },
+  { q:"Quando conta di più la latenza bassa? E la bandwidth alta?", a:"Latenza bassa: giochi online, videoconferenze. Bandwidth alta: streaming Netflix/YouTube, download." },
+  { q:"Cos'è il simplex?", a:"Trasmissione in una sola direzione. Esempi: TV digitale terrestre, satellite, GPS. Detto anche broadcasting." },
+  { q:"Cos'è il full-duplex?", a:"Trasmissione bidirezionale simultanea: si manda e riceve allo stesso tempo. Esempio: telefonate, Ethernet cablato." },
+  { q:"Cos'è l'half-duplex?", a:"Trasmissione bidirezionale ma NON simultanea: una direzione alla volta. Esempi: WiFi, Bluetooth, walkie-talkie." },
+  { q:"Cos'è una PAN?", a:"Personal Area Network: rete entro pochi metri intorno a una persona. Tecnologia: Bluetooth." },
+  { q:"Cos'è una LAN?", a:"Local Area Network: copre un singolo edificio (casa, scuola, azienda). Tecnologia: Ethernet su rame o fibra." },
+  { q:"Cos'è una WLAN?", a:"Wireless LAN: come la LAN ma senza cavi. Tecnologia: WiFi (IEEE 802.11)." },
+  { q:"Cos'è una MAN?", a:"Metropolitan Area Network: copre un'area cittadina. È l'interconnessione di più LAN. Tecnologia: fibra + WiFi." },
+  { q:"Cos'è una WAN?", a:"Wide Area Network: copre regioni, paesi o il mondo intero. Esempio: Internet, rete in fibra di RFI." },
+  { q:"Differenza tra Intranet ed Extranet?", a:"Intranet: rete privata aziendale accessibile solo ai dipendenti. Extranet: estensione della LAN che permette anche a soggetti esterni di accedere (con autenticazione)." },
+  { q:"Quali sono i 4 livelli del modello TCP/IP?", a:"Applicazione → Trasporto → Internet → Rete (fisico)." },
+  { q:"Cos'è il numero di porta?", a:"Un numero a 16 bit che identifica un processo specifico su un computer, permettendo più connessioni contemporanee." },
+  { q:"Cos'è un indirizzo IP?", a:"Un'etichetta numerica che identifica univocamente un dispositivo (host) su una rete IP. IPv4: 32 bit (es. 192.168.1.1). IPv6: 128 bit." },
+  { q:"Cos'è il MAC Address?", a:"Un codice di 48 bit (6 byte) assegnato univocamente dal produttore a ogni scheda di rete. I primi 3 byte identificano il produttore (OUI), gli ultimi 3 il dispositivo specifico." },
+  { q:"A quale livello TCP/IP opera il MAC Address?", a:"Al livello Rete (fisico) — il più basso del modello TCP/IP." },
+];
+
+const allQuestions = [
+  { q:"Quanti bit compongono 1 byte?", opts:["4","8","16","32"], ans:1 },
+  { q:"Con 3 bit quante combinazioni si possono rappresentare?", opts:["3","6","8","16"], ans:2 },
+  { q:"1 KiB equivale a quanti byte?", opts:["1.000","1.024","1.048","512"], ans:1 },
+  { q:"Perché un disco da 500 GB appare come ~465 GiB in Windows?", opts:["Windows sottrae lo spazio di sistema","I produttori usano multipli decimali, Windows quelli binari","Il disco è difettoso","Windows non supporta i GB"], ans:1 },
+  { q:"La formula dell'informazione di Shannon è:", opts:["I = log₂(p)","I = p · log₂(p)","I = −log₂(p)","I = 1/p"], ans:2 },
+  { q:"Quanti bit porta il lancio di una moneta equa?", opts:["0 bit","0.5 bit","1 bit","2 bit"], ans:2 },
+  { q:"Un evento quasi certo (p ≈ 1) porta:", opts:["Molta informazione","1 bit","0 bit (quasi nulla)","Dipende dalla sorgente"], ans:2 },
+  { q:"L'entropia di Shannon è massima quando:", opts:["Un solo evento è possibile","Tutti i risultati sono equiprobabili","Un evento ha probabilità 0.9","La sorgente è molto prevedibile"], ans:1 },
+  { q:"Una moneta truccata (60/40) ha entropia:", opts:["Uguale a una moneta equa","Maggiore di una moneta equa","Minore di una moneta equa","Zero"], ans:2 },
+  { q:"Cos'è il canale di trasmissione?", opts:["Il protocollo usato per inviare email","Il mezzo fisico su cui viaggiano i dati","Il sistema operativo di rete","Il pacchetto di dati"], ans:1 },
+  { q:"La bandwidth indica:", opts:["Il ritardo nella trasmissione","La velocità attuale del download","La massima quantità di dati/secondo che un canale può trasportare","Il numero di dispositivi connessi"], ans:2 },
+  { q:"Quale tecnologia ha bandwidth di circa 1–10 Gbps?", opts:["4G LTE","WiFi 2.4GHz","FTTH Fibra","Bluetooth"], ans:2 },
+  { q:"Il 4G LTE ha una bandwidth di:", opts:["1–10 Gbps","50–150 Mbps","1–5 Mbps","10–50 Gbps"], ans:1 },
+  { q:"Il bit-rate è sempre:", opts:["Uguale alla bandwidth","Maggiore della bandwidth","Minore o uguale alla bandwidth","Indipendente dalla bandwidth"], ans:2 },
+  { q:"YouTube 4K richiede circa:", opts:["8 Mbps","15 Mbps","35–45 Mbps","100 Mbps"], ans:2 },
+  { q:"Netflix 4K HDR richiede meno di YouTube 4K perché:", opts:["La qualità è inferiore","Usa una compressione più moderna ed efficiente","Ha meno abbonati","Trasmette a risoluzione inferiore"], ans:1 },
+  { q:"Il throughput è:", opts:["La velocità massima teorica del canale","La velocità effettivamente ottenuta al netto delle inefficienze","Il ritardo tra invio e ricezione","La dimensione dei pacchetti"], ans:1 },
+  { q:"Uno speedtest misura:", opts:["La bandwidth massima del canale","La latenza","Il throughput effettivo","Il bit-rate del video"], ans:2 },
+  { q:"Perché un video va in buffering?", opts:["Il file è corrotto","Il bit-rate richiesto supera il throughput disponibile","La risoluzione è troppo alta","Il server è spento"], ans:1 },
+  { q:"Quanto tempo ci vuole (minimo) per scaricare 40 GB con 1 Gbps?", opts:["~1 minuto","~5 min e 20 sec","~10 minuti","~32 secondi"], ans:1 },
+  { q:"La latenza si misura in:", opts:["bps","GB","millisecondi","Hz"], ans:2 },
+  { q:"Quale comando permette di misurare la latenza?", opts:["ipconfig","tracert","ping","nslookup"], ans:2 },
+  { q:"Latenza e bandwidth sono:", opts:["La stessa cosa","Grandezze dipendenti l'una dall'altra","Grandezze indipendenti","Entrambe misurate in bps"], ans:2 },
+  { q:"Per i giochi online la grandezza più importante è:", opts:["Bandwidth alta","Latenza bassa","Throughput elevato","Bit-rate del video"], ans:1 },
+  { q:"La trasmissione simplex avviene:", opts:["In entrambe le direzioni simultaneamente","In una sola direzione","In entrambe le direzioni, una alla volta","Solo via satellite"], ans:1 },
+  { q:"Quale di questi è un esempio di sistema simplex?", opts:["Telefonata","WiFi","GPS","Walkie-talkie"], ans:2 },
+  { q:"Il full-duplex permette:", opts:["Solo ricezione","Trasmissione in una sola direzione","Trasmissione bidirezionale simultanea","Trasmissione bidirezionale alternata"], ans:2 },
+  { q:"L'half-duplex è usato da:", opts:["Telefonate fisse","Ethernet cablato","WiFi e Bluetooth","Fibra ottica"], ans:2 },
+  { q:"Una PAN copre tipicamente:", opts:["Un intero paese","Un edificio","Un'area metropolitana","Pochi metri intorno a una persona"], ans:3 },
+  { q:"La tecnologia usata in una PAN è:", opts:["Ethernet","WiFi","Bluetooth","4G"], ans:2 },
+  { q:"Una LAN copre:", opts:["Pochi metri","Un singolo edificio o complesso","Un'intera città","Regioni e paesi"], ans:1 },
+  { q:"La tecnologia principale di una LAN è:", opts:["Bluetooth","WiFi","Ethernet su rame o fibra","4G LTE"], ans:2 },
+  { q:"WLAN sta per:", opts:["Wide Local Area Network","Wireless Local Area Network","Wide Line Access Node","Wired LAN"], ans:1 },
+  { q:"Una MAN è:", opts:["Una rete entro pochi metri","Una rete che copre un edificio","Una rete metropolitana (più LAN collegate)","Una rete mondiale"], ans:2 },
+  { q:"Una WAN attraversa:", opts:["Un singolo edificio","Una città","Regioni, paesi o il mondo intero","Solo uffici aziendali"], ans:2 },
+  { q:"La differenza tra Intranet ed Extranet è:", opts:["Non c'è differenza","L'Intranet è solo per dipendenti; l'Extranet permette accesso anche a esterni (con autenticazione)","L'Extranet è più sicura","L'Intranet usa WiFi, l'Extranet usa cavi"], ans:1 },
+  { q:"Quanti livelli ha il modello TCP/IP?", opts:["3","4","5","7"], ans:1 },
+  { q:"A quale livello TCP/IP opera il numero di porta?", opts:["Applicazione","Trasporto","Internet","Rete"], ans:1 },
+  { q:"L'indirizzo IP opera a quale livello?", opts:["Rete (fisico)","Trasporto","Internet","Applicazione"], ans:2 },
+  { q:"Quanti bit è un indirizzo IPv4?", opts:["16 bit","32 bit","48 bit","128 bit"], ans:1 },
+  { q:"Quanti bit è un indirizzo IPv6?", opts:["32 bit","48 bit","64 bit","128 bit"], ans:3 },
+  { q:"Il MAC Address ha una dimensione di:", opts:["16 bit","32 bit","48 bit (6 byte)","128 bit"], ans:2 },
+  { q:"I primi 3 byte del MAC Address identificano:", opts:["Il dispositivo specifico","Il produttore (OUI)","Il tipo di rete","Il paese di produzione"], ans:1 },
+  { q:"Il MAC Address opera a quale livello TCP/IP?", opts:["Applicazione","Trasporto","Internet","Rete (fisico)"], ans:3 },
+];
+
+// ══════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(name + '-panel').classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+//  FLASHCARDS
+// ══════════════════════════════════════════════════════
+let fcIndex = 0;
+let fcFlipped = false;
+let fcDeck = [];
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - .5); }
+
+function initFlashcards() {
+  fcDeck = shuffle(flashcards);
+  fcIndex = 0;
+  renderCard();
+}
+
+function renderCard() {
+  const card = document.getElementById('fc-card');
+  const done = document.getElementById('fc-done');
+  const area = document.getElementById('fc-area');
+  const controls = document.getElementById('fc-controls');
+
+  if (fcIndex >= fcDeck.length) {
+    area.style.display = 'none';
+    controls.style.display = 'none';
+    done.style.display = 'block';
+    return;
+  }
+
+  area.style.display = 'flex';
+  controls.style.display = 'flex';
+  done.style.display = 'none';
+
+  fcFlipped = false;
+  card.classList.remove('flipped');
+
+  document.getElementById('fc-question').textContent = fcDeck[fcIndex].q;
+  document.getElementById('fc-answer').textContent = fcDeck[fcIndex].a;
+
+  const fill = ((fcIndex) / fcDeck.length * 100).toFixed(0);
+  document.getElementById('fc-fill').style.width = fill + '%';
+  document.getElementById('fc-counter').textContent = `${fcIndex + 1} / ${fcDeck.length}`;
+
+  document.getElementById('fc-prev').disabled = fcIndex === 0;
+  document.getElementById('fc-next').textContent = fcIndex === fcDeck.length - 1 ? 'Fine ✓' : 'Avanti →';
+}
+
+function flipCard() {
+  fcFlipped = !fcFlipped;
+  document.getElementById('fc-card').classList.toggle('flipped', fcFlipped);
+}
+
+function nextCard() {
+  fcIndex++;
+  renderCard();
+}
+function prevCard() {
+  if (fcIndex > 0) { fcIndex--; renderCard(); }
+}
+function restartFlashcards() {
+  initFlashcards();
+}
+
+// ══════════════════════════════════════════════════════
+//  QUIZ
+// ══════════════════════════════════════════════════════
+let quizQuestions = [];
+let quizIndex = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let quizReview = [];
+const LETTERS = ['A','B','C','D'];
+
+function startQuiz() {
+  const count = Math.floor(Math.random() * 11) + 10; // 10–20
+  quizQuestions = shuffle(allQuestions).slice(0, count);
+  quizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  quizReview = [];
+
+  document.getElementById('quiz-active').style.display = 'block';
+  document.getElementById('quiz-results').style.display = 'none';
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quizQuestions[quizIndex];
+  const total = quizQuestions.length;
+
+  document.getElementById('q-counter').textContent = `Domanda ${quizIndex + 1} di ${total}`;
+  document.getElementById('q-score').textContent = `Punteggio: ${quizScore}`;
+  document.getElementById('q-num').textContent = `DOMANDA ${quizIndex + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-prog-fill').style.width = (quizIndex / total * 100) + '%';
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  const shuffledOpts = q.opts.map((o,i) => ({text:o, original:i})).sort(() => Math.random() - .5);
+
+  shuffledOpts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.innerHTML = `<span class="opt-letter">${LETTERS[i]}</span> ${opt.text}`;
+    btn.onclick = () => selectAnswer(opt.original === q.ans, btn, shuffledOpts, q, opts);
+    opts.appendChild(btn);
+  });
+
+  document.getElementById('q-feedback').style.display = 'none';
+  document.getElementById('q-feedback').className = 'quiz-feedback';
+  document.getElementById('q-next-btn').style.display = 'none';
+  quizAnswered = false;
+}
+
+function selectAnswer(isCorrect, clickedBtn, shuffledOpts, q, optsContainer) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+
+  const allBtns = optsContainer.querySelectorAll('.quiz-opt');
+  allBtns.forEach(b => b.disabled = true);
+
+  // Highlight correct answer
+  shuffledOpts.forEach((opt, i) => {
+    if (opt.original === q.ans) allBtns[i].classList.add('correct');
+  });
+
+  const feedback = document.getElementById('q-feedback');
+
+  if (isCorrect) {
+    quizScore++;
+    clickedBtn.classList.add('correct');
+    feedback.className = 'quiz-feedback correct';
+    feedback.textContent = '✓ Corretto!';
+  } else {
+    clickedBtn.classList.add('wrong');
+    feedback.className = 'quiz-feedback wrong';
+    const correctText = q.opts[q.ans];
+    feedback.textContent = `✗ Sbagliato. La risposta corretta era: "${correctText}"`;
+  }
+
+  feedback.style.display = 'block';
+  document.getElementById('q-score').textContent = `Punteggio: ${quizScore}`;
+
+  quizReview.push({ q: q.q, userCorrect: isCorrect, correctAns: q.opts[q.ans] });
+
+  const nextBtn = document.getElementById('q-next-btn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent = quizIndex === quizQuestions.length - 1 ? 'Vedi risultati 🏁' : 'Prossima domanda →';
+}
+
+function nextQuestion() {
+  quizIndex++;
+  if (quizIndex >= quizQuestions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResults() {
+  const total = quizQuestions.length;
+  const pct = Math.round(quizScore / total * 100);
+
+  document.getElementById('quiz-active').style.display = 'none';
+  const res = document.getElementById('quiz-results');
+  res.style.display = 'block';
+
+  document.getElementById('score-num').textContent = quizScore;
+  document.getElementById('score-tot').textContent = `/ ${total}`;
+
+  const ring = document.getElementById('score-ring');
+  let color = pct >= 80 ? 'var(--accent3)' : pct >= 60 ? 'var(--accent4)' : 'var(--accent2)';
+  ring.style.borderColor = color;
+
+  const titles = pct >= 90 ? ['🏆 Ottimo!', 'Sei pronto/a per la verifica!']
+               : pct >= 75 ? ['👍 Bene!', 'Qualche ripasso e sei a posto.']
+               : pct >= 60 ? ['😐 Così così...', 'Ripassati le parti dove hai sbagliato.']
+               :             ['📚 Da ripassare', 'Torna sulle flashcard e riprova!'];
+
+  document.getElementById('result-title').textContent = titles[0];
+  document.getElementById('result-msg').textContent = `${pct}% — ${titles[1]}`;
+
+  // Review
+  const reviewList = document.getElementById('review-list');
+  reviewList.innerHTML = '<div style="font-family:Syne,sans-serif;font-weight:700;color:#fff;margin-bottom:.8rem">Riepilogo risposte</div>';
+  quizReview.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (item.userCorrect ? 'r-correct' : 'r-wrong');
+    div.innerHTML = `<div class="review-q">${i+1}. ${item.q}</div>
+      <div class="review-a">${item.userCorrect ? '✓ Corretto' : `✗ Sbagliato — <span>Risposta: ${item.correctAns}</span>`}</div>`;
+    reviewList.appendChild(div);
+  });
+}
+
+// ── INIT ──
+initFlashcards();
+startQuiz();
+</script>
+</body>
+</html>
